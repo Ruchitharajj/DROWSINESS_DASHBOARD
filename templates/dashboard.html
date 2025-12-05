@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Smart Helmet{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <!-- Welcome Card -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-user-circle"></i> Welcome, {{ username }}!</h4>
+        </div>
+        <div class="card-body">
+            <p>Welcome to your AI Smart Helmet Dashboard. Here you can monitor all safety features in real-time.</p>
+            <div class="row mt-3">
+                <div class="col-6">
+                    <div class="text-center">
+                        <h3 style="color: var(--accent-orange);">4</h3>
+                        <small>Active Sensors</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="text-center">
+                        <h3 style="color: var(--accent-green);">Online</h3>
+                        <small>System Status</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-bolt"></i> Quick Actions</h4>
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-6">
+                    <a href="{{ url_for('drowsiness') }}" class="btn btn-primary w-100 mb-2">
+                        <i class="fas fa-eye"></i> Drowsiness Detection
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a href="{{ url_for('sensors') }}" class="btn btn-success w-100 mb-2">
+                        <i class="fas fa-microchip"></i> View Sensors
+                    </a>
+                </div>
+                <div class="col-6">
+                    <button onclick="startSerial()" class="btn btn-info w-100 mb-2">
+                        <i class="fas fa-play"></i> Start Monitoring
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button onclick="stopSerial()" class="btn btn-warning w-100 mb-2">
+                        <i class="fas fa-stop"></i> Stop Monitoring
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Status -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-heartbeat"></i> System Health</h4>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Battery Level</label>
+                <div class="progress" style="height: 20px;">
+                    <div id="battery-bar" class="progress-bar" role="progressbar" 
+                         style="width: {{ sensor_data.battery }}%">
+                        {{ sensor_data.battery }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <small>Camera Status</small>
+                    <div class="sensor-status status-safe">Active</div>
+                </div>
+                <div class="col-6 mb-3">
+                    <small>GPS Status</small>
+                    <div class="sensor-status status-safe">Connected</div>
+                </div>
+                <div class="col-6">
+                    <small>Sensors Status</small>
+                    <div id="serial-status" class="sensor-status status-warning">Not Connected</div>
+                </div>
+                <div class="col-6">
+                    <small>Network Status</small>
+                    <div class="sensor-status status-safe">Online</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts Summary -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-bell"></i> Recent Alerts</h4>
+        </div>
+        <div class="card-body">
+            <div class="list-group">
+                <div class="list-group-item" style="background: transparent; color: var(--text-light);">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    System initialized successfully
+                    <small class="float-end">Just now</small>
+                </div>
+                <div class="list-group-item" style="background: transparent; color: var(--text-light);">
+                    <i class="fas fa-info-circle text-info me-2"></i>
+                    All sensors are operational
+                    <small class="float-end">5 min ago</small>
+                </div>
+                <div class="list-group-item" style="background: transparent; color: var(--text-light);">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                    Check alcohol sensor calibration
+                    <small class="float-end">Today</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Data Preview -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-chart-line"></i> Live Data Preview</h4>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-6 mb-3">
+                    <div class="sensor-card">
+                        <i class="fas fa-wine-bottle fa-2x mb-2"></i>
+                        <h5>Alcohol Level</h5>
+                        <div id="alcohol-level" class="sensor-value status-safe">
+                            {{ sensor_data.alcohol }}
+                        </div>
+                        <small class="sensor-unit">PPM</small>
+                    </div>
+                </div>
+                <div class="col-6 mb-3">
+                    <div class="sensor-card">
+                        <i class="fas fa-heartbeat fa-2x mb-2"></i>
+                        <h5>Heart Rate</h5>
+                        <div class="sensor-value">{{ sensor_data.heart_rate }}</div>
+                        <small class="sensor-unit">BPM</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="sensor-card">
+                        <i class="fas fa-thermometer-half fa-2x mb-2"></i>
+                        <h5>Temperature</h5>
+                        <div class="sensor-value">{{ sensor_data.temperature }}</div>
+                        <small class="sensor-unit">°C</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="sensor-card">
+                        <i class="fas fa-tachometer-alt fa-2x mb-2"></i>
+                        <h5>Speed</h5>
+                        <div class="sensor-value">{{ sensor_data.speed|round(1) }}</div>
+                        <small class="sensor-unit">km/h</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Location Preview -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-map-marker-alt"></i> Current Location</h4>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Latitude</label>
+                <div class="sensor-value">{{ sensor_data.latitude|round(6) }}</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Longitude</label>
+                <div class="sensor-value">{{ sensor_data.longitude|round(6) }}</div>
+            </div>
+            <div class="map-container" id="map"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

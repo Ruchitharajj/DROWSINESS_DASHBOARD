@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+
+{% block title %}Sensors - AI Smart Helmet{% endblock %}
+
+{% block content %}
+{% macro min(value, max_value=100) %}
+    {% if value > max_value %}{{ max_value }}{% else %}{{ value }}{% endif %}
+{% endmacro %}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-microchip"></i> Sensor Control Panel</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <button onclick="startSerial()" class="btn btn-success btn-lg w-100 mb-2">
+                            <i class="fas fa-play"></i> Start All Sensors
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <button onclick="stopSerial()" class="btn btn-danger btn-lg w-100 mb-2">
+                            <i class="fas fa-stop"></i> Stop All Sensors
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h5>Connection Status</h5>
+                            <div id="serial-status" class="sensor-status status-warning">Disconnected</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Alcohol Sensor -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-wine-bottle"></i> Alcohol Detection</h4>
+        </div>
+        <div class="card-body">
+            <div class="sensor-card">
+                <div id="alcohol-level" class="sensor-value 
+                    {% if sensor_data.alcohol > 50 %}
+                        status-danger
+                    {% elif sensor_data.alcohol > 20 %}
+                        status-warning
+                    {% else %}
+                        status-safe
+                    {% endif %}">
+                    {{ "%.2f"|format(sensor_data.alcohol) }}
+                </div>
+                <small class="sensor-unit">Parts Per Million (PPM)</small>
+                
+                <div class="mt-3">
+                    <label>Status:</label>
+                    <div id="alcohol-status" class="sensor-status 
+                        {% if sensor_data.alcohol > 50 %}
+                            status-danger
+                        {% elif sensor_data.alcohol > 20 %}
+                            status-warning
+                        {% else %}
+                            status-safe
+                        {% endif %}">
+                        {% if sensor_data.alcohol > 50 %}
+                            DANGER - High Alcohol
+                        {% elif sensor_data.alcohol > 20 %}
+                            WARNING - Moderate
+                        {% else %}
+                            SAFE - Normal
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="progress mt-3" style="height: 15px;">
+                    <div id="alcohol-progress" class="progress-bar 
+                        {% if sensor_data.alcohol > 50 %}
+                            bg-danger
+                        {% elif sensor_data.alcohol > 20 %}
+                            bg-warning
+                        {% else %}
+                            bg-success
+                        {% endif %}" 
+                         style="width: {% if sensor_data.alcohol > 100 %}100{% else %}{{ sensor_data.alcohol }}{% endif %}%">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Crash Detection -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-car-crash"></i> Crash Detection</h4>
+        </div>
+        <div class="card-body">
+            <div class="sensor-card">
+                <!-- Crash Status with Visual Alert -->
+                <div id="crash-status" class="sensor-value" 
+                     style="font-size: 2rem; {% if sensor_data.crash_detected %}animation: pulse 0.5s infinite;{% endif %}
+                            color: {% if sensor_data.crash_detected %}#f44336{% else %}var(--accent-green){% endif %};">
+                    {% if sensor_data.crash_detected %}
+                        ⚠️ CRASH DETECTED! ⚠️
+                    {% else %}
+                        Normal
+                    {% endif %}
+                </div>
+                
+                <!-- Emergency Actions (only show on crash) -->
+                <div id="emergency-actions" class="mt-3" 
+                     style="display: {% if sensor_data.crash_detected %}block{% else %}none{% endif %};">
+                    <div class="alert alert-danger">
+                        <h5><i class="fas fa-exclamation-triangle"></i> EMERGENCY!</h5>
+                        <p>Crash detected! Emergency services have been notified.</p>
+                        <button class="btn btn-light btn-sm" onclick="cancelEmergency()">
+                            <i class="fas fa-times"></i> False Alarm
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <label>Acceleration (m/s²):</label>
+                    <div class="row text-center mt-2">
+                        <div class="col-4">
+                            <small>X</small>
+                            <div id="accel-x" class="sensor-value">
+                                {{ "%.2f"|format(sensor_data.acceleration_x) }}
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <small>Y</small>
+                            <div id="accel-y" class="sensor-value">
+                                {{ "%.2f"|format(sensor_data.acceleration_y) }}
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <small>Z</small>
+                            <div id="accel-z" class="sensor-value">
+                                {{ "%.2f"|format(sensor_data.acceleration_z) }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Acceleration Magnitude -->
+                    <div class="mt-3">
+                        <label>Acceleration Magnitude:</label>
+                        {% set magnitude = (sensor_data.acceleration_x**2 + sensor_data.acceleration_y**2 + sensor_data.acceleration_z**2)**0.5 %}
+                        {% set magnitude_percent = (magnitude / 30) * 100 %}
+                        {% if magnitude_percent > 100 %}
+                            {% set magnitude_percent = 100 %}
+                        {% endif %}
+                        
+                        <div id="accel-magnitude" class="sensor-value">
+                            {{ "%.2f"|format(magnitude) }}
+                        </div>
+                        <small class="sensor-unit">m/s²</small>
+                        
+                        <!-- Progress bar showing crash threshold -->
+                        <div class="progress mt-2" style="height: 10px;">
+                            <div id="accel-progress" class="progress-bar" 
+                                 style="width: {{ magnitude_percent }}%;
+                                        background: {% if magnitude > 20 %}#f44336{% elif magnitude > 15 %}#ff9800{% else %}#4caf50{% endif %};">
+                            </div>
+                        </div>
+                        <small>Threshold: 15 m/s²</small>
+                    </div>
+                </div>
+                
+                <!-- Last Crash Time -->
+                <div class="mt-3">
+                    <small>Last Update:</small>
+                    <div id="last-update" class="text-muted">{{ now()|default('--:--:--') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GPS Tracking -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-map-marker-alt"></i> GPS Tracking</h4>
+        </div>
+        <div class="card-body">
+            <div class="sensor-card">
+                <div class="mb-3">
+                    <label>Latitude:</label>
+                    <div id="latitude" class="sensor-value">{{ "%.6f"|format(sensor_data.latitude) }}</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label>Longitude:</label>
+                    <div id="longitude" class="sensor-value">{{ "%.6f"|format(sensor_data.longitude) }}</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label>Speed:</label>
+                    <div id="speed" class="sensor-value">{{ "%.1f"|format(sensor_data.speed) }}</div>
+                    <small class="sensor-unit">km/h</small>
+                </div>
+                
+                <div class="map-container" id="map"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Environmental Sensors -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-thermometer-half"></i> Environmental Sensors</h4>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-6 mb-4">
+                    <i class="fas fa-thermometer-half fa-2x mb-2" style="color: #f44336;"></i>
+                    <h5>Temperature</h5>
+                    <div id="temperature" class="sensor-value">{{ "%.1f"|format(sensor_data.temperature) }}</div>
+                    <small class="sensor-unit">°C</small>
+                </div>
+                
+                <div class="col-6 mb-4">
+                    <i class="fas fa-heartbeat fa-2x mb-2" style="color: #e91e63;"></i>
+                    <h5>Heart Rate</h5>
+                    <div id="heart-rate" class="sensor-value">{{ sensor_data.heart_rate|int }}</div>
+                    <small class="sensor-unit">BPM</small>
+                </div>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                Environmental sensors help monitor rider's physical condition.
+            </div>
+        </div>
+    </div>
+
+    <!-- System Health -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-heartbeat"></i> System Health</h4>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label>Battery Level:</label>
+                <div class="progress" style="height: 20px;">
+                    <div id="battery-bar" class="progress-bar 
+                        {% if sensor_data.battery > 70 %}
+                            bg-success
+                        {% elif sensor_data.battery > 30 %}
+                            bg-warning
+                        {% else %}
+                            bg-danger
+                        {% endif %}" 
+                         style="width: {{ sensor_data.battery }}%">
+                        {{ sensor_data.battery|int }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <small>Processor Load</small>
+                    <div class="sensor-status status-safe">45%</div>
+                </div>
+                <div class="col-6 mb-3">
+                    <small>Memory Usage</small>
+                    <div class="sensor-status status-safe">62%</div>
+                </div>
+                <div class="col-6">
+                    <small>Storage</small>
+                    <div class="sensor-status status-safe">78%</div>
+                </div>
+                <div class="col-6">
+                    <small>Uptime</small>
+                    <div class="sensor-status status-safe">24h 15m</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Log -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="fas fa-database"></i> Sensor Data Log</h4>
+        </div>
+        <div class="card-body">
+            <div style="max-height: 300px; overflow-y: auto;">
+                <table class="table table-dark table-sm">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Sensor</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-log">
+                        <tr>
+                            <td>12:30:45</td>
+                            <td>Alcohol</td>
+                            <td>{{ "%.1f"|format(sensor_data.alcohol) }} PPM</td>
+                        </tr>
+                        <tr>
+                            <td>12:30:40</td>
+                            <td>Acceleration</td>
+                            <td>{{ "%.1f"|format((sensor_data.acceleration_x**2 + sensor_data.acceleration_y**2 + sensor_data.acceleration_z**2)**0.5) }} m/s²</td>
+                        </tr>
+                        <tr>
+                            <td>12:30:35</td>
+                            <td>GPS</td>
+                            <td>{{ "%.4f"|format(sensor_data.latitude) }}, {{ "%.4f"|format(sensor_data.longitude) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="text-center mt-3">
+                <button class="btn btn-sm btn-outline-light">
+                    <i class="fas fa-download"></i> Export Data
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Serial Data Monitor -->
+<!-- <div class="card mt-4">
+    <div class="card-header">
+        <h4><i class="fas fa-terminal"></i> Serial Data Monitor</h4>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label for="serial-port" class="form-label">Serial Port:</label>
+            <select id="serial-port" class="form-control">
+                <option>COM3</option>
+                <option>COM4</option>
+                <option>COM5</option>
+                <option>/dev/ttyUSB0</option>
+                <option>/dev/ttyACM0</option>
+            </select>
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">Raw Data Stream:</label>
+            <div id="serial-monitor" style="
+                height: 150px;
+                background: #1a1a1a;
+                border-radius: 5px;
+                padding: 10px;
+                font-family: monospace;
+                overflow-y: auto;
+                color: #00ff00;
+            ">
+                >> Waiting for data...<br>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <button onclick="clearSerialMonitor()" class="btn btn-warning w-100">
+                    <i class="fas fa-broom"></i> Clear Monitor
+                </button>
+            </div>
+            <div class="col-md-6">
+                <button onclick="testSerial()" class="btn btn-info w-100">
+                    <i class="fas fa-vial"></i> Test Connection
+                </button>
+            </div>
+        </div>
+    </div>
+</div> -->
+
+<script>
+// Serial monitor functions
+function addSerialData(data) {
+    const monitor = document.getElementById('serial-monitor');
+    const timestamp = new Date().toLocaleTimeString();
+    monitor.innerHTML += `[${timestamp}] ${data}<br>`;
+    monitor.scrollTop = monitor.scrollHeight;
+}
+
+function clearSerialMonitor() {
+    document.getElementById('serial-monitor').innerHTML = '>> Monitor cleared<br>';
+}
+
+function testSerial() {
+    addSerialData('Testing serial connection...');
+    setTimeout(() => {
+        addSerialData('Test successful! Simulated data received.');
+    }, 1000);
+}
+
+// Initialize serial monitor with sample data
+setTimeout(() => {
+    addSerialData('System initialized successfully');
+    addSerialData('Alcohol sensor: {{ "%.1f"|format(sensor_data.alcohol) }} PPM');
+    addSerialData('Acceleration: X={{ "%.2f"|format(sensor_data.acceleration_x) }}, Y={{ "%.2f"|format(sensor_data.acceleration_y) }}, Z={{ "%.2f"|format(sensor_data.acceleration_z) }}');
+    addSerialData('GPS: {{ "%.4f"|format(sensor_data.latitude) }}° N, {{ "%.4f"|format(sensor_data.longitude) }}° E');
+}, 500);
+
+// Auto-scroll for serial monitor
+const monitor = document.getElementById('serial-monitor');
+monitor.scrollTop = monitor.scrollHeight;
+</script>
+{% endblock %}

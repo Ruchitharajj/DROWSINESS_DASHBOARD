@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Home - AI Smart Helmet{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="display-4 mb-4" style="color: var(--accent-orange);">
+                <i class="fas fa-helmet-safety"></i> AI Powered Smart Helmet
+            </h1>
+            <p class="lead mb-4" style="font-size: 1.25rem;">
+                Advanced safety system integrating real-time drowsiness detection, 
+                alcohol monitoring, crash detection, and GPS tracking for enhanced rider safety.
+            </p>
+            
+            <div class="row mt-5">
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-eye fa-3x mb-3" style="color: var(--accent-orange);"></i>
+                            <h4 class="card-title">Drowsiness Detection</h4>
+                            <p class="card-text">Real-time eye tracking and yawning detection using computer vision.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-wine-bottle fa-3x mb-3" style="color: var(--accent-orange);"></i>
+                            <h4 class="card-title">Alcohol Detection</h4>
+                            <p class="card-text">Continuous monitoring of alcohol levels to prevent drunk driving.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-car-crash fa-3x mb-3" style="color: var(--accent-orange);"></i>
+                            <h4 class="card-title">Crash Detection</h4>
+                            <p class="card-text">Instant crash detection with automatic emergency alert system.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row justify-content-center mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <i class="fas fa-map-marker-alt fa-3x mb-3" style="color: var(--accent-green);"></i>
+                            <h4 class="card-title">GPS Tracking</h4>
+                            <p class="card-text">Real-time location tracking and route monitoring.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if not current_user.is_authenticated %}
+            <div class="mt-5">
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg me-3">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-success btn-lg">
+                    <i class="fas fa-user-plus"></i> Register
+                </a>
+            </div>
+            {% else %}
+            <div class="mt-5">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-shield-alt"></i> Safety Features</h4>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item" style="background: transparent; color: var(--text-light);">
+                        <i class="fas fa-check-circle text-success me-2"></i> Real-time drowsiness alerts
+                    </li>
+                    <li class="list-group-item" style="background: transparent; color: var(--text-light);">
+                        <i class="fas fa-check-circle text-success me-2"></i> Alcohol level monitoring
+                    </li>
+                    <li class="list-group-item" style="background: transparent; color: var(--text-light);">
+                        <i class="fas fa-check-circle text-success me-2"></i> Instant crash detection
+                    </li>
+                    <li class="list-group-item" style="background: transparent; color: var(--text-light);">
+                        <i class="fas fa-check-circle text-success me-2"></i> GPS location tracking
+                    </li>
+                    <li class="list-group-item" style="background: transparent; color: var(--text-light);">
+                        <i class="fas fa-check-circle text-success me-2"></i> Emergency alert system
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-chart-line"></i> System Statistics</h4>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <h2 style="color: var(--accent-orange);">99.8%</h2>
+                        <small>Detection Accuracy</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <h2 style="color: var(--accent-green);">&lt;100ms</h2>
+                        <small>Response Time</small>
+                    </div>
+                    <div class="col-6">
+                        <h2 style="color: var(--accent-orange);">24/7</h2>
+                        <small>Monitoring</small>
+                    </div>
+                    <div class="col-6">
+                        <h2 style="color: var(--accent-green);">0.5W</h2>
+                        <small>Power Usage</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

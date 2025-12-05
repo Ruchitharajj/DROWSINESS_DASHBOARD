@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Drowsiness Detection - AI Smart Helmet{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-video"></i> Live Drowsiness Detection</h4>
+            </div>
+            <div class="card-body">
+                <div class="video-container" id="video-container">
+                    <div style="padding: 100px; text-align: center; color: #666;">
+                        <i class="fas fa-video fa-3x mb-3"></i>
+                        <p>Video feed will appear here</p>
+                        <small>Click "Start Detection" to begin</small>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <button onclick="startVideoStream()" class="btn btn-success btn-lg w-100">
+                            <i class="fas fa-play"></i> Start Detection
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <button onclick="stopVideoStream()" class="btn btn-danger btn-lg w-100">
+                            <i class="fas fa-stop"></i> Stop Detection
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Detection Status -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h4><i class="fas fa-info-circle"></i> Detection Status</h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Eye Aspect Ratio (EAR)</label>
+                    <div class="sensor-value" id="ear-value">0.00</div>
+                    <small class="sensor-unit">Threshold: 0.3</small>
+                    <div class="progress mt-2" style="height: 10px;">
+                        <div id="ear-progress" class="progress-bar bg-info" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Lip Distance</label>
+                    <div class="sensor-value" id="yawn-value">0.00</div>
+                    <small class="sensor-unit">Threshold: 20</small>
+                    <div class="progress mt-2" style="height: 10px;">
+                        <div id="yawn-progress" class="progress-bar bg-warning" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info">
+                    <i class="fas fa-lightbulb"></i>
+                    <strong>Tip:</strong> Keep eyes open and avoid yawning for safe driving.
+                </div>
+            </div>
+        </div>
+        
+        <!-- Alerts History -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-history"></i> Recent Alerts</h4>
+            </div>
+            <div class="card-body">
+                <div id="drowsiness-alerts" style="max-height: 300px; overflow-y: auto;">
+                    <div class="alert alert-warning alert-dismissible fade show">
+                        <i class="fas fa-eye"></i> Drowsiness detected
+                        <small class="float-end">Just now</small>
+                    </div>
+                    <div class="alert alert-danger alert-dismissible fade show">
+                        <i class="fas fa-mask"></i> Yawn detected
+                        <small class="float-end">2 min ago</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h4><i class="fas fa-chart-bar"></i> Today's Statistics</h4>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h3 id="drowsiness-count" style="color: var(--accent-orange);">0</h3>
+                        <small>Drowsiness Events</small>
+                    </div>
+                    <div class="col-6">
+                        <h3 id="yawn-count" style="color: var(--accent-green);">0</h3>
+                        <small>Yawn Detections</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How it works -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h4><i class="fas fa-cogs"></i> How Drowsiness Detection Works</h4>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="text-center p-3">
+                    <i class="fas fa-eye fa-2x mb-3" style="color: var(--accent-orange);"></i>
+                    <h5>Eye Tracking</h5>
+                    <p>Monitors eye closure duration using EAR (Eye Aspect Ratio) algorithm</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center p-3">
+                    <i class="fas fa-mask fa-2x mb-3" style="color: var(--accent-green);"></i>
+                    <h5>Yawn Detection</h5>
+                    <p>Detects yawning by measuring lip distance using facial landmarks</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center p-3">
+                    <i class="fas fa-bell fa-2x mb-3" style="color: #f44336;"></i>
+                    <h5>Real-time Alerts</h5>
+                    <p>Immediate alerts when drowsiness or yawning is detected</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Update drowsiness detection metrics
+function updateDrowsinessMetrics() {
+    // In a real implementation, these values would come from the video feed
+    // For demo purposes, we'll update them with random values
+    const ear = 0.25 + Math.random() * 0.2;
+    const yawn = 15 + Math.random() * 15;
+    
+    document.getElementById('ear-value').textContent = ear.toFixed(2);
+    document.getElementById('yawn-value').textContent = yawn.toFixed(2);
+    
+    // Update progress bars
+    document.getElementById('ear-progress').style.width = Math.min(100, (ear / 0.5) * 100) + '%';
+    document.getElementById('yawn-progress').style.width = Math.min(100, (yawn / 30) * 100) + '%';
+    
+    // Change color based on thresholds
+    if (ear < 0.3) {
+        document.getElementById('ear-progress').className = 'progress-bar bg-danger';
+    } else if (ear < 0.35) {
+        document.getElementById('ear-progress').className = 'progress-bar bg-warning';
+    } else {
+        document.getElementById('ear-progress').className = 'progress-bar bg-success';
+    }
+    
+    if (yawn > 20) {
+        document.getElementById('yawn-progress').className = 'progress-bar bg-danger';
+    } else if (yawn > 15) {
+        document.getElementById('yawn-progress').className = 'progress-bar bg-warning';
+    } else {
+        document.getElementById('yawn-progress').className = 'progress-bar bg-success';
+    }
+}
+
+// Update metrics every second
+setInterval(updateDrowsinessMetrics, 1000);
+
+// Initialize
+updateDrowsinessMetrics();
+</script>
+{% endblock %}
